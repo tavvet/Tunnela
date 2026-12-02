@@ -2,11 +2,13 @@
 
 **English** · [Русский](README.ru.md)
 
+**Tunnela development has ended.** TrustTunnel now provides its own graphical client for Windows. Download `TrustTunnel-windows.exe` from the [official TrustTunnel releases page](https://github.com/TrustTunnel/TrustTunnelFlutterClient/releases/latest).
+
 A Windows desktop app for connecting to your own [TrustTunnel](https://github.com/TrustTunnel/TrustTunnel) server.
 
 Tunnela adds a compact interface, a system tray menu, and a Windows service to the official TrustTunnel CLI. Import a configuration, choose how to route your traffic, and connect. The VPN server and connection credentials are supplied by you.
 
-**Status:** early preview. This source tree uses TrustTunnel CLI **1.3.0**. On December 2, 2026, the user confirmed installation and a working VPN connection with the local update. See [verification status](docs/BUILD-STATUS.md) for the exact build, remaining checks, and published-release history.
+Tunnela reached early preview. Its final source uses TrustTunnel CLI **1.3.0**. On December 2, 2026, the user confirmed installation and a working VPN connection with the local update. See [verification status](docs/BUILD-STATUS.md) for the exact build, remaining checks, and published-release history.
 
 **Use at your own risk.** The installer is unsigned: Windows may show an **Unknown publisher** prompt, and Microsoft Defender SmartScreen may warn about or block it. A SHA-256 checksum verifies file integrity; it does not replace a digital signature or independently verify the publisher.
 
@@ -104,10 +106,8 @@ Detailed documentation is currently in English. When reporting a problem, includ
 
 Tunnela is an independent wrapper. TrustTunnel remains the VPN engine, and Wintun provides the Windows tunnel driver. Third-party licenses are included in the installer.
 
-Tunnela continues to use the [TrustTunnel CLI 1.3.0](https://github.com/TrustTunnel/TrustTunnelClient/releases/tag/v1.3.0). The [official TrustTunnel GUI](https://github.com/TrustTunnel/TrustTunnelFlutterClient/releases/tag/v1.3.0) and Windows adapter API are separate upstream integrations; this update does not install or switch to either of them.
-
 - [TrustTunnel](https://github.com/TrustTunnel/TrustTunnel)
-- [TrustTunnel Client](https://github.com/TrustTunnel/TrustTunnelClient)
+- [TrustTunnel CLI 1.3.0](https://github.com/TrustTunnel/TrustTunnelClient/releases/tag/v1.3.0)
 - [Wintun](https://www.wintun.net/)
 
 ## License
