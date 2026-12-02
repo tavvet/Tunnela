@@ -27,6 +27,8 @@ public sealed record ServerProfile
     public string CustomSni { get; init; } = "";
     public bool AntiDpi { get; init; }
     public string ClientRandom { get; init; } = "";
+    public string ClientRandomAuthKey { get; init; } = "";
+    public string TlsProfile { get; init; } = "chrome";
     public bool PostQuantumGroupEnabled { get; init; } = true;
     public bool PreresolveEnabled { get; init; } = true;
     public int PreresolveMaxQueries { get; init; } = 50;
@@ -74,7 +76,8 @@ public sealed record TunnelSnapshot
     /// <summary>Diagnostic state code, such as StopTimedOut; not a localization key. Null when no error is recorded.</summary>
     public string? ErrorCode { get; init; }
     public bool EngineAvailable { get; init; }
-    public string EngineVersion { get; init; } = "1.1.7";
+    /// <summary>Reported by the service; a missing field is unknown, never the GUI's expected version.</summary>
+    public string EngineVersion { get; init; } = "";
 }
 
 /// <summary>A sanitized service event with a fallback message and an optional localization key.</summary>
@@ -112,6 +115,7 @@ public sealed record ServiceResponse
 
 public static class ServiceProtocol
 {
+    public const string SupportedEngineVersion = "1.3.0";
     public const string PipeName = "Tunnela.Control.v1";
     public const string ServiceName = "Tunnela";
     public const int MaxMessageBytes = 262144;

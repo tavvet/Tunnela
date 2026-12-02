@@ -5,11 +5,12 @@ using Tunnela.Contracts;
 
 namespace Tunnela.Core;
 
-/// <summary>Imports endpoint exports or supported v1.1.7 TUN client configurations without discarding settings.</summary>
+/// <summary>Imports endpoint exports or supported v1.3.0 TUN client configurations without discarding settings.</summary>
 public static class TomlProfileCodec
 {
     private static readonly string[] EndpointKeys = ["hostname", "addresses", "custom_sni", "has_ipv6", "username", "password",
-        "client_random", "skip_verification", "certificate", "upstream_protocol", "anti_dpi", "dns_upstreams", "name"];
+        "client_random", "client_random_prefix", "client_random_auth_key", "tls_profile", "skip_verification", "certificate",
+        "upstream_protocol", "anti_dpi", "dns_upstreams", "name"];
 
     public static ServerProfile Import(string text, string? name = null)
     {
@@ -35,15 +36,14 @@ public static class TomlProfileCodec
             throw new ProfileImportException(Messages.Get("Import.CertificateVerificationDisabled"));
 
         var defaults = new ServerProfile();
-        var hostname = String(endpoint, "hostname", required: true);
-        var sni = String(endpoint, "custom_sni");
-        if (hostname.Contains('|'))
+        var (hostname, sni) = EndpointIdentity.Parse(String(endpoint, "hostname", required: true), String(endpoint, "custom_sni"));
+        var clientRandom = String(endpoint, "client_random");
+        if (endpoint.ContainsKey("client_random_prefix"))
         {
-            var parts = hostname.Split('|');
-            if (parts.Length != 2 || sni.Length > 0)
-                throw new ProfileImportException(Messages.Get("Import.SniAmbiguous"));
-            hostname = parts[0];
-            sni = parts[1];
+            var prefix = String(endpoint, "client_random_prefix");
+            if (endpoint.ContainsKey("client_random") && clientRandom != prefix)
+                throw new ProfileImportException(Messages.Get("Import.ClientRandomAmbiguous"));
+            clientRandom = prefix;
         }
         var profile = defaults with
         {
@@ -57,7 +57,9 @@ public static class TomlProfileCodec
             CertificatePem = String(endpoint, "certificate"),
             UpstreamProtocol = String(endpoint, "upstream_protocol", "http2"),
             AntiDpi = Boolean(endpoint, "anti_dpi", false),
-            ClientRandom = String(endpoint, "client_random"),
+            ClientRandom = clientRandom,
+            ClientRandomAuthKey = String(endpoint, "client_random_auth_key"),
+            TlsProfile = String(endpoint, "tls_profile", "chrome"),
             DnsUpstreams = Strings(endpoint, "dns_upstreams")
         };
 
@@ -129,6 +131,8 @@ public static class TomlProfileCodec
             ["username"] = profile.Username,
             ["password"] = profile.Password,
             ["client_random"] = profile.ClientRandom,
+            ["client_random_auth_key"] = profile.ClientRandomAuthKey,
+            ["tls_profile"] = profile.TlsProfile,
             ["skip_verification"] = false,
             ["certificate"] = profile.CertificatePem,
             ["dns_upstreams"] = Array(profile.DnsUpstreams),

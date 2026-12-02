@@ -42,6 +42,7 @@
   <data name="ServiceVerificationFailed" xml:space="preserve"><value>Could not verify or access the service. Check the installation and permissions; no secrets were sent to an unverified service.</value></data>
   <data name="ServiceNoResponse" xml:space="preserve"><value>No verified response from the service. VPN status is unknown; refresh the status and check the service installation.</value></data>
   <data name="ServiceNotReady" xml:space="preserve"><value>The service is not ready.</value></data>
+  <data name="ServiceUpgradeRequired" xml:space="preserve"><value>Update the installed Tunnela before connecting. This interface requires the service with TrustTunnel CLI {0}.</value></data>
   <data name="RefreshUnknownStatus" xml:space="preserve"><value>Could not determine the status. Refresh the service status first.</value></data>
   <data name="SelectServer" xml:space="preserve"><value>Add or select a server.</value></data>
   <data name="WaitingDisconnect" xml:space="preserve"><value>Waiting for the service to confirm disconnection…</value></data>

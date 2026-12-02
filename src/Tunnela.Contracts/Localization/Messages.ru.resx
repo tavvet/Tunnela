@@ -99,4 +99,7 @@
   <data name="Service.ProtectedFileWritable" xml:space="preserve"><value>Защищённый файл доступен для записи пользователю без прав администратора.</value></data>
   <data name="Service.ProtectedOwnerRequired" xml:space="preserve"><value>У защищённого файла должен быть доверенный владелец.</value></data>
   <data name="Service.OwnershipRecordInvalid" xml:space="preserve"><value>Запись владения процессом движка недействительна.</value></data>
+  <data name="Validation.ClientRandomAuthKeyInvalid" xml:space="preserve"><value>Проверьте ключ аутентификации TLS client random: укажите полные байты в шестнадцатеричном формате.</value></data>
+  <data name="Validation.TlsProfileInvalid" xml:space="preserve"><value>Профиль TLS ClientHello не распознан.</value></data>
+  <data name="Import.ClientRandomAmbiguous" xml:space="preserve"><value>Параметры client_random и client_random_prefix различаются. Устраните противоречие перед импортом.</value></data>
 </root>

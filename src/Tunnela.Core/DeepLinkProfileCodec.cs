@@ -31,7 +31,9 @@ public static class DeepLinkProfileCodec
         public const ulong Name = 12;
         public const ulong DnsUpstreams = 13;
         public const ulong Subscription = 14;
-        public const ulong HighestKnown = Subscription;
+        public const ulong ClientRandomAuthKey = 15;
+        public const ulong TlsProfile = 16;
+        public const ulong HighestKnown = TlsProfile;
     }
 
     private static class ProtocolCode
@@ -87,18 +89,18 @@ public static class DeepLinkProfileCodec
             throw new ProfileImportException(Messages.Get("Link.SubscriptionUnsupported"));
         if (Boolean(fields, LinkTag.SkipVerification, false))
             throw new ProfileImportException(Messages.Get("Import.CertificateVerificationDisabled"));
-        var hostname = String(fields, LinkTag.Hostname, required: true);
+        var (hostname, customSni) = EndpointIdentity.Parse(String(fields, LinkTag.Hostname, required: true), String(fields, LinkTag.CustomSni));
         var profile = new ServerProfile
         {
             Name = String(fields, LinkTag.Name, hostname),
             Hostname = hostname,
             Addresses = addresses,
-            CustomSni = String(fields, LinkTag.CustomSni),
+            CustomSni = customSni,
             HasIpv6 = Boolean(fields, LinkTag.HasIpv6, true),
             Username = String(fields, LinkTag.Username, required: true),
             Password = String(fields, LinkTag.Password, required: true),
             CertificatePem = fields.TryGetValue(LinkTag.Certificate, out var certificate) ? DecodeCertificates(certificate) : "",
-            UpstreamProtocol = Integer(fields, LinkTag.UpstreamProtocol, ProtocolCode.Http2) switch
+            UpstreamProtocol = Byte(fields, LinkTag.UpstreamProtocol, ProtocolCode.Http2) switch
             {
                 ProtocolCode.Http2 => "http2",
                 ProtocolCode.Http3 => "http3",
@@ -106,6 +108,18 @@ public static class DeepLinkProfileCodec
             },
             AntiDpi = Boolean(fields, LinkTag.AntiDpi, false),
             ClientRandom = String(fields, LinkTag.ClientRandom),
+            ClientRandomAuthKey = String(fields, LinkTag.ClientRandomAuthKey),
+            TlsProfile = Byte(fields, LinkTag.TlsProfile, 0) switch
+            {
+                0 => "chrome",
+                1 => "chrome_canary",
+                2 => "safari",
+                3 => "firefox",
+                4 => "okhttp",
+                5 => "openssl",
+                6 => "boringssl",
+                _ => throw new ProfileImportException(Messages.Get("Validation.TlsProfileInvalid"))
+            },
             DnsUpstreams = fields.TryGetValue(LinkTag.DnsUpstreams, out var dns) ? DecodeStrings(dns) : []
         };
         var errors = ProfileValidator.Validate(profile);
@@ -127,6 +141,13 @@ public static class DeepLinkProfileCodec
         var value = reader.ReadInteger();
         if (!reader.IsEmpty) throw Malformed();
         return value;
+    }
+
+    private static ulong Byte(Dictionary<ulong, byte[]> fields, ulong tag, ulong fallback)
+    {
+        if (!fields.TryGetValue(tag, out var bytes)) return fallback;
+        if (bytes.Length != 1) throw Malformed();
+        return bytes[0];
     }
 
     private static bool Boolean(Dictionary<ulong, byte[]> fields, ulong tag, bool fallback)

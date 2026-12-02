@@ -17,7 +17,7 @@ $taskEngine = (Resolve-Path -LiteralPath $EngineDirectory).Path
 $taskCli = Join-Path $taskEngine 'trusttunnel_client.exe'
 $taskWintun = Join-Path $taskEngine 'wintun.dll'
 foreach ($taskFile in @($taskCli, $taskWintun, (Join-Path $taskPublish 'service\Tunnela.Service.exe'), (Join-Path $taskPublish 'desktop\Tunnela.Desktop.exe'))) {
-    if (-not (Test-Path -LiteralPath $taskFile -PathType Leaf)) { throw "Missing file: $taskFile. Build with scripts/build.ps1 -Publish first; supply the official v1.1.7 x64 CLI and x64 Wintun." }
+    if (-not (Test-Path -LiteralPath $taskFile -PathType Leaf)) { throw "Missing file: $taskFile. Build with scripts/build.ps1 -Publish first; supply the official v1.3.0 x64 CLI and x64 Wintun." }
 }
 function Assert-X64Binary([string]$Path) {
     $taskStream = [IO.File]::OpenRead($Path)
@@ -33,6 +33,10 @@ function Assert-X64Binary([string]$Path) {
 }
 Assert-X64Binary $taskCli
 Assert-X64Binary $taskWintun
+if ((Get-FileHash -LiteralPath $taskCli -Algorithm SHA256).Hash -ne 'EF91763C9EA5A38BB6AA09F817881AF853813BF833F06612755AEA428748CCE9' -or
+    (Get-FileHash -LiteralPath $taskWintun -Algorithm SHA256).Hash -ne 'E5DA8447DC2C320EDC0FC52FA01885C103DE8C118481F683643CACC3220DAFCE') {
+    throw 'The supplied runtime does not match the pinned TrustTunnel 1.3.0 and Wintun 0.14.1 release. No service was stopped.'
+}
 $taskProgramFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
 $taskInstallRoot = [IO.Path]::GetFullPath((Join-Path $taskProgramFiles 'Tunnela'))
 if (-not $taskInstallRoot.StartsWith(([IO.Path]::GetFullPath($taskProgramFiles).TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe install path.' }
@@ -76,7 +80,7 @@ $taskManifest = @{
     ControllerSid = $ControllerSid
     EngineSha256 = (Get-FileHash -LiteralPath $taskCli -Algorithm SHA256).Hash
     WintunSha256 = (Get-FileHash -LiteralPath $taskWintun -Algorithm SHA256).Hash
-    EngineVersion = '1.1.7'
+    EngineVersion = '1.3.0'
 }
 $taskManifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskServiceDir 'service-install.json') -Encoding utf8
 foreach ($taskInstalledItem in Get-ChildItem -LiteralPath $taskInstallRoot -Force -Recurse) {

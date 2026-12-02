@@ -75,7 +75,7 @@ try {
         Version = $taskVersion
         Sha256 = $taskHash
         Payload = $taskPayload
-        EngineVersion = '1.1.7'
+        EngineVersion = '1.3.0'
         BackendSha256 = $taskBackendHash
         InstallerScriptSha256 = $taskInstallerScriptHash
         PayloadManifestSha256 = $taskManifestHash

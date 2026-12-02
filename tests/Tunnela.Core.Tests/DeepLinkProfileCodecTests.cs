@@ -43,6 +43,68 @@ public sealed class DeepLinkProfileCodecTests
         Assert.True(profile.AntiDpi);
         Assert.Equal("abcd/ffff", profile.ClientRandom);
         Assert.Equal(["tls://1.1.1.1", "https://dns.example.com/dns-query"], profile.DnsUpstreams);
+        Assert.Equal("chrome", profile.TlsProfile);
+        Assert.Empty(profile.ClientRandomAuthKey);
+    }
+
+    [Theory]
+    [InlineData(0, "chrome")]
+    [InlineData(1, "chrome_canary")]
+    [InlineData(2, "safari")]
+    [InlineData(3, "firefox")]
+    [InlineData(4, "okhttp")]
+    [InlineData(5, "openssl")]
+    [InlineData(6, "boringssl")]
+    public void ImportsStable13TlsProfileBytesAndAuthKeyWithoutLoss(byte code, string tlsProfile)
+    {
+        var fields = Required.Concat(new (ulong, byte[])[] { (0, [2]), (15, Utf8("Aa001122")), (16, [code]) });
+        var profile = DeepLinkProfileCodec.Import(Link(fields));
+        Assert.Equal(tlsProfile, profile.TlsProfile);
+        Assert.Equal("Aa001122", profile.ClientRandomAuthKey);
+        var restored = TomlProfileCodec.Import(TomlProfileCodec.Export(profile));
+        Assert.Equal(tlsProfile, restored.TlsProfile);
+        Assert.Equal(profile.ClientRandomAuthKey, restored.ClientRandomAuthKey);
+    }
+
+    [Fact]
+    public void LegacySniInLinksHasTheSameMeaningAsInToml()
+    {
+        var profile = DeepLinkProfileCodec.Import(Link(Required.Append((1UL, Utf8("front.example.com|vpn.example.com")))));
+        Assert.Equal("vpn.example.com", profile.Hostname);
+        Assert.Equal("front.example.com", profile.CustomSni);
+        Assert.Throws<ProfileImportException>(() => DeepLinkProfileCodec.Import(Link(Required.Concat(new (ulong, byte[])[]
+        {
+            (1, Utf8("front.example.com|vpn.example.com")), (3, Utf8("other.example.com"))
+        }))));
+    }
+
+    [Fact]
+    public void LastKnown13ValuesWinWhileFutureExtensionTagsAreIgnored()
+    {
+        var fields = Required.Concat(new (ulong, byte[])[]
+        {
+            (15, Utf8("not-hex-before-replacement")), (16, [255]),
+            (17, [0xff]), (15, Utf8("Aa0011")), (16, [3])
+        });
+        var profile = DeepLinkProfileCodec.Import(Link(fields));
+        Assert.Equal("Aa0011", profile.ClientRandomAuthKey);
+        Assert.Equal("firefox", profile.TlsProfile);
+    }
+
+    [Fact]
+    public void RejectsUnknownOrWithdrawnTlsProfileEncodingAndInvalidAuthKeysWithoutLeakingValues()
+    {
+        foreach (var field in new (ulong, byte[])[]
+        {
+            (16, [7]), (16, []), (16, Utf8("firefox")), (16, [0x40, 1]),
+            (15, Utf8("PRIVATE_SECRET")), (15, [0xc3, 0x28]), (9, [0x40, 1])
+        })
+        {
+            var link = Link(Required.Append(field));
+            var error = Assert.Throws<ProfileImportException>(() => DeepLinkProfileCodec.Import(link));
+            Assert.DoesNotContain("PRIVATE_SECRET", error.ToString());
+            Assert.DoesNotContain(link, error.ToString());
+        }
     }
 
     [Fact]

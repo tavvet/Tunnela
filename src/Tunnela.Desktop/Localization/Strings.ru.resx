@@ -42,6 +42,7 @@
   <data name="ServiceVerificationFailed" xml:space="preserve"><value>Не удалось подтвердить подлинность службы или получить доступ. Проверьте установку и права доступа; секреты не отправлены непроверенной службе.</value></data>
   <data name="ServiceNoResponse" xml:space="preserve"><value>Нет подтверждённого ответа службы. Состояние VPN неизвестно; обновите состояние и проверьте установку службы.</value></data>
   <data name="ServiceNotReady" xml:space="preserve"><value>Служба не готова.</value></data>
+  <data name="ServiceUpgradeRequired" xml:space="preserve"><value>Обновите установленную Tunnela перед подключением. Этому интерфейсу нужна служба с TrustTunnel CLI {0}.</value></data>
   <data name="RefreshUnknownStatus" xml:space="preserve"><value>Не удалось определить состояние. Сначала обновите состояние службы.</value></data>
   <data name="SelectServer" xml:space="preserve"><value>Добавьте или выберите сервер.</value></data>
   <data name="WaitingDisconnect" xml:space="preserve"><value>Ожидаем подтверждение отключения от службы…</value></data>

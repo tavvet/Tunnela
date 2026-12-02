@@ -1,6 +1,8 @@
 # Tunnela architecture
 
-Tunnela is an independent Windows wrapper for the TrustTunnel engine. The GUI and service run in separate processes. The service manages one machine-wide tunnel. The connection does not belong to the GUI window and must not stop when the window closes to the tray.
+Tunnela is an independent Windows wrapper for the TrustTunnel engine. The current source uses pinned TrustTunnel CLI **1.3.0**. Its local packaging label remains `0.1.0-preview.7`; the published release with that label still uses CLI **1.1.7**. [Build status](BUILD-STATUS.md) distinguishes those artifacts by source, engine, and checksum. The GUI and service run in separate processes. The service manages one machine-wide tunnel. The connection does not belong to the GUI window and must not stop when the window closes to the tray.
+
+This remains a CLI integration. The official upstream GUI and Windows adapter API are separate products/interfaces and are not bundled or used by Tunnela. Upgrading the CLI does not add their features or change Tunnela's process, service, or IPC boundaries.
 
 | Project | Responsibility |
 | --- | --- |
@@ -52,17 +54,21 @@ Project names and namespaces use the `Tunnela` prefix. TrustTunnel remains the n
 
 The GUI runs as an ordinary user. The `Tunnela` service runs as LocalSystem; its files are under `%ProgramFiles%\Tunnela` and writable only by administrators and SYSTEM. A specific controller SID is selected during installation. Communication uses the local `Tunnela.Control.v1` named pipe with an explicit ACL, fixed commands, and bounded message size. Before sending a profile, the GUI compares the pipe server PID with the running `Tunnela` service PID from Windows Service Control Manager.
 
-The CLI is not registered as a second Windows service. The service starts the pinned EXE from its own `engine` directory. IPC does not accept executable paths or shell commands. EXE packaging verifies fixed SHA-256 hashes for the official CLI archive, CLI binary, and included Wintun DLL. The protected installation manifest records the binary hashes, which the service checks before use. Hash consistency does not independently prove publisher authenticity.
+The CLI is not registered as a second Windows service. The service starts the pinned EXE from its own `engine` directory. IPC does not accept executable paths or shell commands. EXE packaging verifies fixed SHA-256 hashes for the official CLI archive, CLI binary, and included Wintun DLL. The development installer also checks the fixed binary pins before SCM changes. The protected installation manifest records the binary hashes, which the service checks before use. Runtime hash consistency does not independently prove publisher authenticity. Separate read-only checks of this update's downloaded CLI and Wintun signatures reported Valid; see [build status](BUILD-STATUS.md) for their scope.
+
+Before sending a connect profile, the current GUI requires the service's reported engine version to be exactly `1.3.0`. An older installed service can otherwise accept the unchanged IPC version while ignoring new profile fields. A mismatched, missing, or unknown version displays localized update guidance and sends no connect request. Neither the wire snapshot nor the installation model defaults a missing version to the current engine; the service reports the explicit version from its validated installation manifest. Status, logs, and disconnect remain available to an older service so the user can inspect and gracefully stop its existing tunnel before updating.
 
 ## State and shutdown
 
-VPN state is derived from known messages emitted by the pinned CLI v1.1.7. This is compatibility with a particular log format, not a stable external API. A running process is not treated as proof of a connection. Unconfirmed state is displayed separately.
+VPN state is derived from known messages emitted by the pinned CLI 1.3.0. This is compatibility with a particular log format, not a stable external API. A running process is not treated as proof of a connection. Unconfirmed state is displayed separately. Source review and isolated log tests do not verify that the Windows binary emits and flushes these messages during a real connection.
+
+On December 2, 2026, the user reported stopping the previous VPN, closing the application, installing `0.1.0-preview.7` with CLI 1.3.0, and connecting successfully, with normal operation reported. This confirms the basic update and connection flow on that computer. It does not record a separate check of the displayed engine version, preservation of every profile, raw log framing, DNS/public IP/routes, or the remaining shutdown and failure scenarios.
 
 At startup, the wrapper sets log level `info`, which is needed to observe states, and the network adapter name `Tunnela`. These are overrides in the service's runtime configuration: the original `LogLevel` and `DeviceName` remain unchanged in stored profiles and normal exports. A separate adapter name does not isolate routes and DNS when two VPN clients run concurrently. The diagnostics page shows wrapper events and recognized state transitions; full technical CLI logs are not retained. More detailed classification of authentication and certificate failures is a later step.
 
-Graceful shutdown uses a service helper that verifies process ownership and sends a console CTRL_C_EVENT. Normal disconnection must not be replaced by forced process termination. The user has confirmed ordinary disconnect/reconnect behavior on their computer. Detailed verification that the CLI receives the signal and restores every route and DNS setting remains a separate Windows integration check.
+Graceful shutdown uses a service helper that verifies process ownership and sends a console CTRL_C_EVENT. Normal disconnection must not be replaced by forced process termination. The user confirmed ordinary disconnect/reconnect behavior with the earlier CLI 1.1.7 installation. The December 2 CLI 1.3.0 report confirms stopping the previous connection before updating and connecting afterward; disconnecting the newly installed engine and repeated connect/disconnect cycles remain unverified. Verification that the new CLI receives the signal and restores every route and DNS setting remains a separate Windows integration check.
 
-If this approach fails the remaining integration checks, the official Windows adapter API is an alternative. Its beta status, binary-signing contract, and lack of standalone boot auto-connect must be assessed separately. The UI and profile model can be retained.
+If the CLI approach fails the remaining integration checks, the official Windows adapter API is a possible future integration. Its current API, packaging, signing, lifecycle, and security contracts would require a separate assessment; no switch to it is part of this update. The UI and profile model can be retained.
 
 A crash window remains between saving the process ownership record and resuming the process's main thread. If the service fails at that exact point, a suspended process may remain. Automatic resumption of such a process is not implemented. This failure scenario needs a separate solution before broad distribution; successful ordinary connection tests do not cover it.
 
@@ -78,11 +84,21 @@ The uninstaller backend removes the `Tunnela` Run value for the account that app
 
 Application profiles are the source of truth; TOML is generated to start the CLI. Unsupported import fields are rejected with an explanation to avoid silently losing settings. Certificate verification is never disabled automatically.
 
+CLI 1.3.0 compatibility adds `tls_profile` and `client_random_auth_key` to flat and `[endpoint]` TOML imports and Core TOML generation, and supports static `tt://` tags 16 and 15 respectively. The form has no new controls for these fields and no general profile-export command: profile edits preserve them through the saved `Source` record. Existing stored profiles without the new fields use `chrome` and an empty authentication key. Supported TOML TLS profile names are `chrome`, `chrome_canary`, `safari`, `firefox`, `okhttp`, `openssl`, and `boringssl`; the upstream `default` alias and empty value are accepted and preserved. Static links use the stable numeric TLS profile codes 0–6; unknown codes and the withdrawn string encoding are rejected.
+
+An authentication key must be empty or complete ASCII hexadecimal bytes; its original case is preserved. It can coexist with `client_random`; the engine gives the authentication key priority. `client_random_prefix` is accepted as an import alias and exported canonically as `client_random`; conflicting values are rejected. The legacy imported `hostname = "SNI|remote_id"` form is normalized to `hostname = "remote_id"` and `custom_sni = "SNI"`. Existing stored profiles are not automatically migrated. Subscription URLs, `ssl_session_cache_path`, unsupported tunnel backends, and SOCKS configurations remain outside the import boundary.
+
+Preservation of the new fields applies to this GUI and its profile model. An older Tunnela GUI does not know those fields and may discard them when saving. Editing profiles with an older GUI is not a supported downgrade path; the current connect-version guard does not change older binaries' storage behavior.
+
+These rules follow the [CLI v1.3.0 configuration](https://github.com/TrustTunnel/TrustTunnelClient/blob/v1.3.0/trusttunnel/README.md), its [config parser](https://github.com/TrustTunnel/TrustTunnelClient/blob/v1.3.0/trusttunnel/src/config.cpp), and the [stable static-link specification](https://github.com/TrustTunnel/TrustTunnel/blob/v1.3.1/DEEP_LINK.md). They preserve the supported configuration values, not the original file's formatting or alias spelling.
+
 The entire JSON document in user storage is encrypted with DPAPI CurrentUser. The service's temporary TOML contains plaintext secrets because the CLI requires that format; access is limited to SYSTEM and administrators. This distinction is not hidden behind a general claim of encrypted storage.
+
+Runtime-file cleanup after process exit is best effort. A deletion failure is logged as a sanitized warning and may leave the protected plaintext `active.toml` until a later connection overwrites it; normal cleanup attempts and successful ordinary disconnection do not guarantee removal after every crash or file lock.
 
 Interface language is a user preference stored with the encrypted preferences. English is the default, including for existing preferences without a language field. Selecting Russian applies immediately and persists across GUI restarts. Changing the language must not modify profiles, restart the service, or reconnect the tunnel. Manual acceptance of the language changes is tracked separately from earlier application and VPN tests.
 
-Diagnostics must contain only sanitized events. Original TOML and connection links are neither logged nor included in reports.
+Diagnostics must contain only sanitized events. Original TOML and connection links are neither logged nor included in reports. The ClientHello authentication key is secret, like the password and client-random value; report redaction includes saved and draft values.
 
 ## Next steps
 

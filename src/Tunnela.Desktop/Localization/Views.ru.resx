@@ -15,7 +15,7 @@
   <data name="ViewSettings" xml:space="preserve"><value>Настройки</value></data>
   <data name="ViewDiagnostics" xml:space="preserve"><value>Диагностика</value></data>
   <data name="ViewPersonalConnection" xml:space="preserve"><value>Личное подключение</value></data>
-  <data name="ViewEngineBadge" xml:space="preserve"><value>Windows · CLI 1.1.7</value></data>
+  <data name="ViewEngineBadge" xml:space="preserve"><value>Windows · CLI 1.3.0</value></data>
   <data name="ViewConnectionTagline" xml:space="preserve"><value>Ваш сервер. Ваше соединение.</value></data>
   <data name="ViewVpnStatus" xml:space="preserve"><value>СОСТОЯНИЕ VPN</value></data>
   <data name="ViewNextConnectionServer" xml:space="preserve"><value>Сервер для следующего подключения</value></data>

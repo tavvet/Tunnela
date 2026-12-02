@@ -6,7 +6,7 @@ A Windows desktop app for connecting to your own [TrustTunnel](https://github.co
 
 Tunnela adds a compact interface, a system tray menu, and a Windows service to the official TrustTunnel CLI. Import a configuration, choose how to route your traffic, and connect. The VPN server and connection credentials are supplied by you.
 
-**Status:** early preview. See [verification status](docs/BUILD-STATUS.md) for tested scenarios and remaining limitations.
+**Status:** early preview. This source tree uses TrustTunnel CLI **1.3.0**. On December 2, 2026, the user confirmed installation and a working VPN connection with the local update. See [verification status](docs/BUILD-STATUS.md) for the exact build, remaining checks, and published-release history.
 
 **Use at your own risk.** The installer is unsigned: Windows may show an **Unknown publisher** prompt, and Microsoft Defender SmartScreen may warn about or block it. A SHA-256 checksum verifies file integrity; it does not replace a digital signature or independently verify the publisher.
 
@@ -23,9 +23,9 @@ Tunnela adds a compact interface, a system tray menu, and a Windows service to t
 
 ## Getting started
 
-You need Windows 10 or later on x64, administrator rights to install the service, and a working TrustTunnel server configuration. The installed app includes its .NET runtime and VPN engine; no separate .NET installation is needed.
+You need Windows x64 on a release listed in Microsoft's [.NET 10 supported OS matrix](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md), administrator rights to install the service, and a working TrustTunnel server configuration. Use a supported Windows 11 release for testing; Windows 10 compatibility depends on its edition and release and has not been verified separately. The installed app includes its .NET runtime and VPN engine; no separate .NET installation is needed.
 
-Look for packaged builds in [Releases](https://github.com/tavvet/Tunnela/releases). If no installer is available, use the [build instructions](#build-from-source) below.
+The published [preview.7 release](https://github.com/tavvet/Tunnela/releases/tag/v0.1.0-preview.7) contains CLI **1.1.7**. The CLI **1.3.0** update documented here has not been published as a new release. Use the [source build instructions](#build-from-source) or a [CI artifact](docs/CI.md) for the intended commit. The local December 2 candidate reuses the preview.7 filename and version; identify it by its engine version and checksum in [build status](docs/BUILD-STATUS.md).
 
 1. If updating Tunnela, disconnect its VPN and close the app through the tray menu before running the installer.
 2. Run the setup EXE. On first installation, confirm the Windows account that will control the VPN. Updates preserve this account and your saved profiles.
@@ -43,6 +43,8 @@ For installation, updates, and removal, see [INSTALL.md](docs/INSTALL.md). Unins
 ## Current limitations
 
 - Routing by application is not supported by this CLI integration.
+- Import supports a defined subset of CLI configuration. Supported imported TLS profile and ClientHello authentication settings are preserved when editing a profile, but have no dedicated form controls.
+- An older Tunnela GUI may discard these new fields when saving; profile editing after a GUI downgrade is not supported.
 - Subscription links, automatic updates, and automatic VPN connection at startup are not implemented.
 - The CLI's kill switch does not provide a guaranteed persistent block after a client crash or service stop. Failure scenarios still require further testing.
 - Routing rules belong to individual server profiles. There are no shared routing presets yet.
@@ -62,13 +64,15 @@ cd Tunnela
 .\scripts\build-installer.ps1
 ```
 
-The installer build runs isolated tests, prepares the pinned TrustTunnel CLI **1.1.7** and Wintun **0.14.1**, and uses a project-local NSIS **3.13** compiler. The SDK version is pinned in [global.json](global.json). The first build needs internet access to download dependencies; installation from the completed EXE works offline.
+The installer build runs isolated tests, prepares the pinned TrustTunnel CLI **1.3.0** and Wintun **0.14.1**, and uses a project-local NSIS **3.13** compiler. The SDK version is pinned in [global.json](global.json). The first build needs internet access to download dependencies; installation from the completed EXE works offline.
 
-Building this revision produces:
+The scripts retain packaging version `0.1.0-preview.7` and produce:
 
 ```text
 .artifacts\installer\Tunnela-0.1.0-preview.7-Setup-x64.exe
 ```
+
+That name also belongs to the older published CLI 1.1.7 package. A new source or CI build has its own checksum and metadata; it does not replace the published tag or release assets.
 
 To build, test, and publish the desktop and service separately:
 
@@ -99,6 +103,8 @@ Detailed documentation is currently in English. When reporting a problem, includ
 ## Upstream projects
 
 Tunnela is an independent wrapper. TrustTunnel remains the VPN engine, and Wintun provides the Windows tunnel driver. Third-party licenses are included in the installer.
+
+Tunnela continues to use the [TrustTunnel CLI 1.3.0](https://github.com/TrustTunnel/TrustTunnelClient/releases/tag/v1.3.0). The [official TrustTunnel GUI](https://github.com/TrustTunnel/TrustTunnelFlutterClient/releases/tag/v1.3.0) and Windows adapter API are separate upstream integrations; this update does not install or switch to either of them.
 
 - [TrustTunnel](https://github.com/TrustTunnel/TrustTunnel)
 - [TrustTunnel Client](https://github.com/TrustTunnel/TrustTunnelClient)

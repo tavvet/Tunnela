@@ -23,6 +23,8 @@ public static class ProfileValidator
         if (string.IsNullOrEmpty(profile.Username)) errors.Add(Messages.Get("Validation.UsernameRequired"));
         if (string.IsNullOrEmpty(profile.Password)) errors.Add(Messages.Get("Validation.PasswordRequired"));
         if (profile.UpstreamProtocol is not ("http2" or "http3")) errors.Add(Messages.Get("Validation.ProtocolInvalid"));
+        if (profile.TlsProfile is not ("" or "chrome" or "chrome_canary" or "safari" or "firefox" or "okhttp" or "openssl" or "boringssl" or "default"))
+            errors.Add(Messages.Get("Validation.TlsProfileInvalid"));
         if (!Enum.IsDefined(profile.RoutingMode)) errors.Add(Messages.Get("Validation.RoutingModeInvalid"));
         if (profile.Rules is null) errors.Add(Messages.Get("Validation.RulesMissing"));
         else for (var index = 0; index < profile.Rules.Count; index++)
@@ -45,6 +47,8 @@ public static class ProfileValidator
             profile.DeviceName is null || profile.DeviceName.Any(char.IsControl))
             errors.Add(Messages.Get("Validation.InterfaceNameInvalid"));
         if (!ValidClientRandom(profile.ClientRandom)) errors.Add(Messages.Get("Validation.ClientRandomInvalid"));
+        if (profile.ClientRandomAuthKey is null || profile.ClientRandomAuthKey.Length % 2 != 0 || !profile.ClientRandomAuthKey.All(char.IsAsciiHexDigit))
+            errors.Add(Messages.Get("Validation.ClientRandomAuthKeyInvalid"));
         if (!ValidCertificateChain(profile.CertificatePem)) errors.Add(Messages.Get("Validation.CertificateInvalid"));
         return errors;
     }

@@ -1,9 +1,18 @@
-# Tunnela Windows service integration candidate
+# Tunnela Windows service integration
 
-The user has reported successful installation, connection, disconnection, reconnection, selected
-routing rules, recovery after toggling Wi-Fi, and sleep/resume on their computer. These reports
-do not cover every network, crash, cleanup, or access-control scenario described below. Build and
-isolated parser tests do not verify host integration. See [build status](../../docs/BUILD-STATUS.md)
+The current source uses pinned TrustTunnel CLI **1.3.0**. Its local packaging label
+remains `0.1.0-preview.7`, shared with the older published CLI **1.1.7** release;
+[build status](../../docs/BUILD-STATUS.md) distinguishes the two packages by checksum.
+On December 2, 2026, the user reported stopping the previous VPN, closing the application,
+installing this update, connecting successfully, and normal operation. This confirms the basic
+update and connection flow on that computer. It does not record separate checks of all saved
+profiles, the GUI's engine-version display, DNS/public IP/routes, raw log framing, disconnecting
+the new engine, repeated cycles, reboot, sleep/resume, routing, or kill switch.
+The user previously reported successful installation, connection, disconnection, reconnection,
+selected routing rules, recovery after toggling Wi-Fi, and sleep/resume with CLI **1.1.7**.
+Those historical results do not verify the corresponding CLI 1.3.0 scenarios or every network,
+crash, cleanup, or access-control scenario described below. Source review, builds, and isolated
+parser tests do not verify host integration. See [build status](../../docs/BUILD-STATUS.md)
 and the [manual test plan](../../docs/TESTING.md) for the scope of confirmed and pending checks.
 The user performs application, service, and VPN tests after reviewing the installation steps.
 
@@ -11,23 +20,27 @@ The user performs application, service, and VPN tests after reviewing the instal
 
 The service runs as LocalSystem, accepts only the documented JSON commands, and starts the
 fixed `engine/trusttunnel_client.exe` from its installed directory. It does not register that
-CLI as a second Windows service. Installation configuration pins engine version `1.1.7` and
+CLI as a second Windows service. Installation configuration pins engine version `1.3.0` and
 SHA-256 values for both the executable and adjacent `wintun.dll`. The EXE packaging flow checks
-fixed hashes for the official release archive and both binaries. Runtime checks verify consistency
-with the protected installation manifest; hashes alone do not independently prove publisher authenticity.
+fixed hashes for the official release archive and both binaries; the development installer checks
+the binary pins before changing SCM state. Runtime checks verify consistency with the protected
+installation manifest. Hash consistency alone does not independently prove publisher authenticity.
+Separate read-only Authenticode checks of this update's downloaded CLI and Wintun reported Valid,
+as recorded in [build status](../../docs/BUILD-STATUS.md); the Tunnela installer remains unsigned.
 
 Tunnela uses its own SCM name `Tunnela` (display name `Tunnela VPN Service`), pipe
 `Tunnela.Control.v1`, and installation directory `%ProgramFiles%/Tunnela`. Its helper is
 `service/Tunnela.Service.exe` and GUI is `desktop/Tunnela.Desktop.exe`. The install/uninstall
 scripts only manage these identities and never migrate, stop or delete an existing official
 TrustTunnel installation or an earlier prototype installation. Upstream CLI and Wintun
-filenames and version pins are unchanged.
+filenames are retained. The official TrustTunnel GUI and Windows adapter API are not bundled
+or used; Tunnela still supervises the command-line client.
 
 The service owns the runtime adapter name: it exports a copy of the selected profile with
 `device_name = "Tunnela"` and `loglevel = "info"`. The imported `device_name` and log level stay
 unchanged in the stored profile and normal profile exports; they are not used for the service's
 temporary runtime TOML. This prevents the empty-name upstream fallback from selecting
-`TrustTunnel (<hostname>)`. In v1.1.7 the Wintun adapter GUID is derived from the namespace
+`TrustTunnel (<hostname>)`. In v1.3.0 the Wintun adapter GUID is derived from the namespace
 `VpnLibsTunnels` and the adapter name, so the Tunnela name also produces its own deterministic
 adapter GUID. The engine opens an existing adapter with that name first. This name separation
 does not establish that two VPN clients can run concurrently: routes, DNS and firewall behaviour
@@ -47,12 +60,18 @@ DNS, public-IP or endpoint health probe in this candidate.
 
 Inspected source:
 
-- [CLI signal handling and state callback, v1.1.7](https://github.com/TrustTunnel/TrustTunnelClient/blob/v1.1.7/trusttunnel/src/trusttunnel_client.cpp)
-- [All state emissions, v1.1.7](https://github.com/TrustTunnel/TrustTunnelClient/blob/v1.1.7/core/src/vpn_fsm.cpp)
-- [VPNCORE logger and log_vpn macro](https://github.com/TrustTunnel/TrustTunnelClient/blob/v1.1.7/core/src/vpn_manager.h)
-- [Wintun adapter name and derived GUID](https://github.com/TrustTunnel/TrustTunnelClient/blob/v1.1.7/net/src/os_tunnel_win.cpp)
-- [Logger framing, v8.1.52](https://github.com/AdguardTeam/NativeLibsCommon/blob/v8.1.52/common/logger.cpp)
-- [Function-name prefix in logging macros](https://github.com/AdguardTeam/NativeLibsCommon/blob/v8.1.52/common/include/common/logger.h)
+- [CLI signal handling and state callback, v1.3.0](https://github.com/TrustTunnel/TrustTunnelClient/blob/v1.3.0/trusttunnel/src/trusttunnel_client.cpp)
+- [All state emissions, v1.3.0](https://github.com/TrustTunnel/TrustTunnelClient/blob/v1.3.0/core/src/vpn_fsm.cpp)
+- [VPNCORE logger and log_vpn macro](https://github.com/TrustTunnel/TrustTunnelClient/blob/v1.3.0/core/src/vpn_manager.h)
+- [Wintun adapter name and derived GUID](https://github.com/TrustTunnel/TrustTunnelClient/blob/v1.3.0/net/src/os_tunnel_win.cpp)
+- [Logger framing, v8.2.1](https://github.com/AdguardTeam/NativeLibsCommon/blob/v8.2.1/common/logger.cpp)
+- [Function-name prefix in logging macros](https://github.com/AdguardTeam/NativeLibsCommon/blob/v8.2.1/common/include/common/logger.h)
+
+Source review for v1.3.0 found the same six state emissions, INFO framing, signal registrations,
+and adapter naming used by the integration. That supports the existing parser and shutdown
+design; it does not demonstrate delivery, connection state, or network cleanup on Windows.
+The December 2 user report separately confirms a successful basic connection; no raw Windows
+log framing or timing trace was recorded as part of that report.
 
 ## Graceful stop and remaining integration checks
 
@@ -108,7 +127,9 @@ trusted owners, no writable non-administrator ACLs and no reparse points in prot
 
 The active runtime TOML necessarily contains plaintext engine credentials. It lives under
 `%ProgramData%/Tunnela/Service` with an explicit SYSTEM/Administrators-only ACL and is
-removed after process exit. Administrators and SYSTEM remain able to read it. The service creates
+normally removed after process exit. If deletion fails, a sanitized warning is recorded and the
+file may remain until a later connection overwrites it. Administrators and SYSTEM remain able
+to read it. The service creates
 `%ProgramData%/Tunnela` and its `Service` folder with that ACL at creation time. It refuses, and
 never re-permissions, an existing folder that is redirected, owned by a non-administrator, or
 writable by non-administrators; the installer reports this case before changing anything. Do not put that
@@ -123,10 +144,11 @@ verified VPN state is implemented.
 
 ## User verification checklist
 
-1. Install the published candidate using the documented installer and controller account.
+1. Manually disconnect any existing VPN and confirm its tunnel has stopped before network
+   steps. Install the current candidate using the documented installer and controller account.
    Confirm that the ordinary GUI can obtain service status without UAC and that a different
    unconfigured ordinary account cannot control the pipe.
-2. Connect a known working profile. Process existence should appear before Connected;
+2. With CLI 1.3.0, connect a known working profile. Process existence should appear before Connected;
    Connected must follow a recognised engine state line. Verify real traffic separately.
 3. Disconnect. The GUI should wait for process exit, then show Disconnected with no ProcessId.
    Verify DNS/routes and ordinary Internet access yourself. A timeout must show Unknown,
@@ -134,8 +156,10 @@ verified VPN state is implemented.
 4. Repeat with invalid credentials and an unavailable endpoint. Confirm no Connected state,
    bounded memory/diagnostics, and no secret material in the GUI log.
 5. While connected, close/reopen the GUI, change networks, suspend/resume, and test the selected
-   kill-switch and routing rules. Record each result separately; the existing user reports cover
-   selected routing rules, Wi-Fi recovery, and sleep/resume, not every combination or kill-switch case.
+   kill-switch and routing rules. Record each result separately; the historical CLI 1.1.7 reports
+   cover selected routing rules, Wi-Fi recovery, and sleep/resume. These cases remain pending
+   for CLI 1.3.0 after the basic December 2 update/connection check; no report covers every
+   combination or kill-switch case.
 6. Test service shutdown/restart and a stop timeout separately. A recovered process must appear
    as Unknown and prevent a second connection until it exits. Avoid process termination during
    routine testing because that bypasses the intended cleanup path.

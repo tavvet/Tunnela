@@ -25,12 +25,15 @@
   <data name="Validation.LogLevelInvalid" xml:space="preserve"><value>The client log level is not recognized.</value></data>
   <data name="Validation.InterfaceNameInvalid" xml:space="preserve"><value>The network interface name contains invalid characters.</value></data>
   <data name="Validation.ClientRandomInvalid" xml:space="preserve"><value>Check TLS client_random: enter a hexadecimal prefix and an optional hexadecimal mask.</value></data>
+  <data name="Validation.ClientRandomAuthKeyInvalid" xml:space="preserve"><value>Check the TLS client random authentication key: enter complete hexadecimal bytes.</value></data>
+  <data name="Validation.TlsProfileInvalid" xml:space="preserve"><value>The TLS ClientHello profile is not recognized.</value></data>
   <data name="Validation.CertificateInvalid" xml:space="preserve"><value>The PEM certificate chain could not be read.</value></data>
   <data name="Import.SizeInvalid" xml:space="preserve"><value>The configuration is empty or exceeds the 1 MiB limit.</value></data>
   <data name="Import.TomlSyntaxInvalid" xml:space="preserve"><value>Invalid TOML syntax. Check the source file.</value></data>
   <data name="Import.TomlReadFailed" xml:space="preserve"><value>The TOML configuration could not be read. Check the source file.</value></data>
   <data name="Import.CertificateVerificationDisabled" xml:space="preserve"><value>Configurations with certificate verification disabled cannot be imported.</value></data>
   <data name="Import.SniAmbiguous" xml:space="preserve"><value>The hostname and custom_sni settings are ambiguous.</value></data>
+  <data name="Import.ClientRandomAmbiguous" xml:space="preserve"><value>The client_random and client_random_prefix settings differ. Resolve the conflict before importing.</value></data>
   <data name="Import.DnsAmbiguous" xml:space="preserve"><value>Two sections specify different DNS settings. Resolve the conflict before importing.</value></data>
   <data name="Import.RoutingModeInvalid" xml:space="preserve"><value>The routing mode is not recognized.</value></data>
   <data name="Import.SocksUnsupported" xml:space="preserve"><value>SOCKS configurations are not supported yet. Import a TUN configuration or a server export.</value></data>

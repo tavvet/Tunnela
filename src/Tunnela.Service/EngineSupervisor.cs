@@ -27,7 +27,12 @@ internal sealed class EngineSupervisor
     public EngineSupervisor(InstallConfiguration installation)
     {
         _installation = installation;
-        _snapshot = new TunnelSnapshot { EngineAvailable = installation.VerifyEngine(), MessageCode = "Service.Disconnected" };
+        _snapshot = new TunnelSnapshot
+        {
+            EngineVersion = installation.EngineVersion,
+            EngineAvailable = installation.VerifyEngine(),
+            MessageCode = "Service.Disconnected"
+        };
         try
         {
             var recovered = ConsoleEngineProcess.TryRecover();
@@ -205,6 +210,7 @@ internal sealed class EngineSupervisor
                     _stopSignalAttempted = false;
                     _snapshot = new TunnelSnapshot
                     {
+                        EngineVersion = _installation.EngineVersion,
                         State = TunnelState.Connecting,
                         Message = Messages.GetEnglish("Service.ProcessStarted"),
                         MessageCode = "Service.ProcessStarted",

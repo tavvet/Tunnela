@@ -271,6 +271,11 @@ public partial class MainWindow : Window
                 _model.Notice = Text.Get("RefreshUnknownStatus");
                 return;
             }
+            if (!ServiceCompatibility.CanSend(active ? "disconnect" : "connect", actual.Snapshot.EngineVersion))
+            {
+                _model.Notice = Text.Get("ServiceUpgradeRequired", ServiceProtocol.SupportedEngineVersion);
+                return;
+            }
             ServerProfile? profile = null;
             if (!active)
             {

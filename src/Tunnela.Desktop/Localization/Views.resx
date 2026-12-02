@@ -15,7 +15,7 @@
   <data name="ViewSettings" xml:space="preserve"><value>Settings</value></data>
   <data name="ViewDiagnostics" xml:space="preserve"><value>Diagnostics</value></data>
   <data name="ViewPersonalConnection" xml:space="preserve"><value>Personal connection</value></data>
-  <data name="ViewEngineBadge" xml:space="preserve"><value>Windows · CLI 1.1.7</value></data>
+  <data name="ViewEngineBadge" xml:space="preserve"><value>Windows · CLI 1.3.0</value></data>
   <data name="ViewConnectionTagline" xml:space="preserve"><value>Your server. Your connection.</value></data>
   <data name="ViewVpnStatus" xml:space="preserve"><value>VPN STATUS</value></data>
   <data name="ViewNextConnectionServer" xml:space="preserve"><value>Server for the next connection</value></data>

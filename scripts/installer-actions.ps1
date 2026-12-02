@@ -11,8 +11,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$script:EngineVersion = '1.1.7'
-$script:EngineHash = '86A5992D4F841DCF605DA374D2D74BAB035FB2C0D9B32719BDD9F80CFDD56C68'
+$script:EngineVersion = '1.3.0'
+$script:EngineHash = 'EF91763C9EA5A38BB6AA09F817881AF853813BF833F06612755AEA428748CCE9'
 $script:WintunHash = 'E5DA8447DC2C320EDC0FC52FA01885C103DE8C118481F683643CACC3220DAFCE'
 $script:ServiceName = 'Tunnela'
 $script:ProgramFilesRoot = [IO.Path]::GetFullPath([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)).TrimEnd('\')
@@ -257,7 +257,7 @@ function Assert-Payload([string]$Path) {
     Assert-ProtectedAcl (Join-Path $taskStage 'uninstall.exe')
     if ((Get-FileHash -LiteralPath (Join-Path $Path 'service\engine\trusttunnel_client.exe') -Algorithm SHA256).Hash -ne $script:EngineHash -or
         (Get-FileHash -LiteralPath (Join-Path $Path 'service\engine\wintun.dll') -Algorithm SHA256).Hash -ne $script:WintunHash) {
-        Fail-Installer 'The bundled TrustTunnel 1.1.7 or Wintun 0.14.1 binary does not match the pinned release.'
+        Fail-Installer 'The bundled TrustTunnel 1.3.0 or Wintun 0.14.1 binary does not match the pinned release.'
     }
 }
 

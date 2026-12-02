@@ -46,6 +46,55 @@ public sealed class DiagnosticReportBuilderTests : IDisposable
     }
 
     [Theory]
+    [InlineData("en", "[redacted]")]
+    [InlineData("ru", "[скрыто]")]
+    public void OverlappingSecretsAreRedactedWithoutExposingSuffixesOrRewritingMarkers(string language, string replacement)
+    {
+        Text.SetLanguage(language);
+        var builder = new DiagnosticReportBuilder([new ServerProfile
+        {
+            Name = "",
+            Username = "abcdef",
+            Password = "fedcbaab",
+            ClientRandom = "bcdef0123456",
+            ClientRandomAuthKey = "abcdef0123456789"
+        }]);
+
+        Assert.Equal(replacement, builder.Redact("ABCDEF0123456789"));
+        // The matches start at different positions and overlap across both complete values.
+        Assert.Equal(replacement, builder.Redact("FEDCBAABCDEF0123456789"));
+
+        var shortValue = new DiagnosticReportBuilder([new ServerProfile { Name = "", Password = "e", Username = "r" }]);
+        Assert.Equal($"{replacement}|{replacement}", shortValue.Redact("e|r"));
+    }
+
+    [Theory]
+    [InlineData("en", "[redacted]")]
+    [InlineData("ru", "[скрыто]")]
+    public void ReportRedactsSavedAndDraftTlsAuthenticationSecrets(string language, string replacement)
+    {
+        Text.SetLanguage(language);
+        var saved = new ServerProfile
+        {
+            ClientRandom = "00112233445566778899aabbccddeeff",
+            ClientRandomAuthKey = "fedcba9876543210"
+        };
+        var draft = saved with { ClientRandomAuthKey = "abcdef0123456789" };
+        var builder = new DiagnosticReportBuilder([saved, draft]);
+        var createdAt = new DateTimeOffset(2026, 12, 2, 12, 0, 0, TimeSpan.Zero);
+        string message = $"TLS: {saved.ClientRandom.ToUpperInvariant()}|{saved.ClientRandomAuthKey.ToUpperInvariant()}|{draft.ClientRandomAuthKey.ToUpperInvariant()}";
+
+        string report = builder.Build(new("Available", "Disconnected", "Stopped", "1.3.0"),
+            [new(createdAt, "warning", message)], createdAt);
+
+        Assert.EndsWith($"TLS: {replacement}|{replacement}|{replacement}" + Environment.NewLine, report);
+        Assert.DoesNotContain(saved.ClientRandom, report, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(saved.ClientRandomAuthKey, report, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(draft.ClientRandomAuthKey, report, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("fedcba9876543210", saved.ClientRandomAuthKey);
+    }
+
+    [Theory]
     [InlineData("en", "Tunnela — diagnostic report")]
     [InlineData("ru", "Tunnela — диагностический отчёт")]
     public void EmptyReportDoesNotConvertMalformedDraft(string language, string expectedTitle)
@@ -63,7 +112,7 @@ public sealed class DiagnosticReportBuilderTests : IDisposable
         }));
         var builder = new DiagnosticReportBuilder(profiles);
         Assert.Equal(0, draftConversions);
-        var status = new DiagnosticReportStatus("Available", "Disconnected", "Stopped", "1.1.7");
+        var status = new DiagnosticReportStatus("Available", "Disconnected", "Stopped", "1.3.0");
         var createdAt = new DateTimeOffset(2026, 10, 7, 12, 0, 0, TimeSpan.Zero);
 
         string report = builder.Build(status, Array.Empty<DiagnosticEntry>(), createdAt);
@@ -80,7 +129,7 @@ public sealed class DiagnosticReportBuilderTests : IDisposable
         ServerProfile[] saved = [new() { Password = "synthetic-password" }];
         ProfileEditor[] drafts = [new(new ServerProfile { Name = null! }, dirty: true)];
         var builder = new DiagnosticReportBuilder(saved.Concat(drafts.Select(draft => draft.ToProfile())));
-        var status = new DiagnosticReportStatus("Available", "Disconnected", "Stopped", "1.1.7");
+        var status = new DiagnosticReportStatus("Available", "Disconnected", "Stopped", "1.3.0");
         var createdAt = new DateTimeOffset(2026, 10, 7, 12, 0, 0, TimeSpan.Zero);
         DiagnosticEntry[] logs = [new(createdAt, "warning", "Input synthetic-password was rejected.")];
 
@@ -94,7 +143,7 @@ public sealed class DiagnosticReportBuilderTests : IDisposable
         Text.SetLanguage("en");
         var createdAt = new DateTimeOffset(2026, 10, 7, 12, 0, 0, TimeSpan.Zero);
         var builder = new DiagnosticReportBuilder([new ServerProfile { Password = "synthetic-password" }]);
-        var status = new DiagnosticReportStatus("Available", "VPN disconnected", "Stopped", "1.1.7");
+        var status = new DiagnosticReportStatus("Available", "VPN disconnected", "Stopped", "1.3.0");
         DiagnosticEntry[] logs =
         [
             new(createdAt.AddMinutes(-1), "info", "VPN is disconnected."),
@@ -110,7 +159,7 @@ public sealed class DiagnosticReportBuilderTests : IDisposable
             "Service: Available",
             "State: VPN disconnected",
             "Process: Stopped",
-            "Engine: 1.1.7",
+            "Engine: 1.3.0",
             "Profiles, addresses, passwords, and configurations are excluded from this report.",
             "",
             "2026-10-07T11:59:00.0000000+00:00 [info] VPN is disconnected.",
@@ -128,7 +177,7 @@ public sealed class DiagnosticReportBuilderTests : IDisposable
         var builder = new DiagnosticReportBuilder([new ServerProfile { Hostname = "gateway.example.invalid" }]);
         Text.SetLanguage("ru");
         var createdAt = new DateTimeOffset(2026, 10, 7, 12, 0, 0, TimeSpan.Zero);
-        var status = new DiagnosticReportStatus("Доступна", "VPN отключён", "Остановлен", "1.1.7");
+        var status = new DiagnosticReportStatus("Доступна", "VPN отключён", "Остановлен", "1.3.0");
 
         string report = builder.Build(status, [new(createdAt, "info", "gateway.example.invalid")], createdAt);
 

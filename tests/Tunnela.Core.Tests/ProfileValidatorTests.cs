@@ -1,4 +1,5 @@
 using Tunnela.Contracts;
+using Tunnela.Contracts.Localization;
 using Tunnela.Core;
 
 namespace Tunnela.Core.Tests;
@@ -60,6 +61,26 @@ public sealed class ProfileValidatorTests
         var errors = ProfileValidator.Validate(ValidProfile() with { Addresses = ["private-secret://bad"], Rules = ["private-secret://bad"] });
         Assert.NotEmpty(errors);
         Assert.DoesNotContain("private-secret", string.Join('\n', errors));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("a")]
+    [InlineData("not-a-key")]
+    [InlineData("00 11")]
+    public void RejectsInvalidRandomAuthKeyWithoutEchoingIt(string? authKey)
+    {
+        var errors = ProfileValidator.Validate(ValidProfile() with { ClientRandomAuthKey = authKey! });
+        Assert.Contains(Messages.Get("Validation.ClientRandomAuthKeyInvalid"), errors);
+    }
+
+    [Fact]
+    public void PreservesPrefixWithAuthKeyBecauseUpstreamDefinesItsPriority()
+    {
+        Assert.Empty(ProfileValidator.Validate(ValidProfile() with
+        {
+            ClientRandom = "abcd/ffff", ClientRandomAuthKey = "00112233445566778899AaBbCcDdEeFf", TlsProfile = "firefox"
+        }));
     }
 
     [Fact]

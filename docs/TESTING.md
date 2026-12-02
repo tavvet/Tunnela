@@ -4,7 +4,24 @@ The user performs application, service, and real VPN tests. Automated builds and
 
 Tunnela must not migrate, remove, or stop an existing TrustTunnel client or its data. You may inspect the interface without VPN operation alongside that client. Before the first Tunnela connection, manually disconnect the existing VPN and verify that its tunnel has stopped. Testing two simultaneous VPN connections is outside this plan.
 
-## Already confirmed by the user
+## CLI 1.3.0 upgrade
+
+Target: the local December 2 candidate with package label **0.1.0-preview.7**, TrustTunnel CLI **1.3.0**, and Wintun **0.14.1**. It was built and statically verified on December 2, 2026; results and its SHA-256 are in [BUILD-STATUS.md](BUILD-STATUS.md). The published November preview.7 release has CLI **1.1.7** and is a different package despite the shared filename/version.
+
+On December 2, 2026, the user reported stopping the previous session, closing the app, installing this update, connecting successfully, and normal operation. This confirms basic preparation/update and connection, covering parts of steps 1 and 3 below. It does not separately confirm every assertion in those steps, preservation of every profile/setting, new-field imports, detailed state reporting, traffic/DNS/public-IP/IPv6 measurements, disconnection of the new engine, or the remaining recovery and failure cases. The numbered steps remain the regression and acceptance plan; those detailed checks remain unconfirmed for CLI 1.3.0. Earlier CLI 1.1.7 results remain historical. The user performs these steps; an automated build does not verify installed integration.
+
+1. **Prepare and update.** Save any edits, disconnect Tunnela, confirm its tunnel has stopped, and close every Tunnela GUI through the tray. Manually disconnect any other VPN and confirm its tunnel has stopped before network checks. Install `Tunnela-0.1.0-preview.7-Setup-x64.exe` using [INSTALL.md](INSTALL.md). Expect preserved controller account, profiles, settings, and routes belonging to other applications; installation must not connect a VPN or modify another client.
+2. **Check existing and imported profiles without connecting.** Open Tunnela normally. Expect an available service, engine version 1.3.0 in Diagnostics, and a disconnected state. Review the saved server and routing rules. Import a supported TOML and a static `tt://` link generated for CLI 1.3.0, including TLS profile and ClientHello authentication settings if your server uses them. Save, reopen, change only the profile name, and save again; visible settings must remain unchanged, and the profile must still work in the next connection step. The new fields have no dedicated form controls or GUI export command; their exact Core TOML round trip is covered by isolated tests, not by inspecting the encrypted profile file. Subscription links and unsupported fields must be rejected without losing existing profiles. Keep all test configuration material private.
+3. **Check the first connection and state reporting.** Record the ordinary IP/DNS/interface state as described below, then connect a known working profile. Expect Connecting and only then Connected after a recognised engine state. Check actual traffic, DNS, public IP, and IPv6 separately. A running service or process is not proof of connectivity. If the engine state is unrecognised or unconfirmed, expect Unknown rather than a false Connected state; record the shown message and a sanitized report.
+4. **Check disconnect and cleanup.** Disconnect and wait for confirmation. Expect graceful CLI exit, no engine ProcessId, and Disconnected. Compare adapters, DNS, routes, and ordinary Internet access with the baseline. Repeat connect/disconnect and **Disconnect and exit**. A timeout must show Unknown and retain the process for a later graceful attempt; it must not claim a completed disconnect or force termination.
+5. **Check routing and recovery again.** Repeat the selected domain/IP/CIDR rules, HTTP/2 or HTTP/3 used by your server, Wi-Fi off/on, and sleep/resume. Record each combination separately. The historical successes below do not verify CLI 1.3.0, every DNS/DoH/QUIC/ECH/IPv6 combination, or kill-switch failures.
+6. **Check diagnostics and failure handling.** Test an unavailable server and invalid credentials only after ordinary disconnect works. Expect no false Connected state and no credentials, client authentication key, full links, or generated TOML in the diagnostics/report. Raw engine output is intentionally not exposed. Keep process/service crash and ownership-recovery checks separate from routine testing; they may interrupt the network and remain unverified until explicitly tested.
+
+### Mixed GUI and service versions
+
+If the existing installed service still uses CLI 1.1.7, this check can precede its update. Keep that service idle with its tunnel stopped, close the previous GUI, and open the new GUI build. Select a valid profile and choose **Connect**. Expect localized guidance to update the installed Tunnela, no connect request, and no new engine process; status and diagnostic refresh should still work. Repeat the message check after changing the interface language. This is a GUI compatibility guard check, not a CLI 1.3.0 network test. An already active older tunnel can still be disconnected through the new GUI during a separate user-controlled shutdown check.
+
+## Historical checks confirmed by the user — CLI 1.1.7
 
 The user reported successful manual checks on their computer: profile import, service installation, connection, disconnection and reconnection, selected split-routing rules, and recovery after switching Wi-Fi off/on and after sleep/resume. The tray fix, accepted compact layout, and readable text after the revised drop-down fix were also confirmed.
 
@@ -59,7 +76,7 @@ The user accepted the window layout and confirmed correct tray behavior after th
 
 ### After the readability refactor
 
-These focused checks are pending after the October 7 source refactor. Use a freshly built copy containing the refactor; the previously published `0.1.0-preview.2` installer does not contain it. Close the older GUI through **Close interface…** before opening the new GUI. These checks do not require connecting or disconnecting a VPN.
+These regression checks were introduced after the October 7 source refactor and remain applicable to the current build. The historical `0.1.0-preview.2` installer did not contain that refactor. Close the older GUI through **Close interface…** before opening the new GUI. These checks do not require connecting or disconnecting a VPN.
 
 1. Close the window to the tray, restore it with one left click, and open the menu with a right click. Expect one window and the same menu actions; **Close interface…** must remove the icon after confirmation without sending a disconnect command.
 2. Reopen, edit a profile without saving, then switch English/Russian. Expect the draft and routing mode to remain, with labels and tray actions translated. Choose **Close interface…** and cancel: the unsaved draft must remain visible.
@@ -67,7 +84,7 @@ These focused checks are pending after the October 7 source refactor. Use a fres
 
 ### After the review fixes
 
-These checks are pending for a build containing the October 26 review fixes. Steps 1–2 and 4 do not require a VPN connection; step 3 is part of a later, user-controlled connection test.
+The basic update and connection path on the current build was confirmed on December 2, 2026, as recorded above. The specific assertions below for the October 26 review fixes have not been verified individually. Steps 1–2 and 4 do not require a VPN connection; step 3 is part of a later, user-controlled connection test.
 
 1. **Install or update.** Build the installer and update the existing installation as described in [Installer acceptance](#installer-acceptance). Expect a normal update: the service starts idle, profiles remain, and no message about `%ProgramData%\Tunnela` appears. A message about that folder means it was not created by Tunnela; do not change it yourself, report it.
 2. **Exit without a connection.** With the service running and the VPN disconnected, choose **Disconnect and exit** from the tray. Expect the application to close without a warning that disconnection was not confirmed.
@@ -80,7 +97,7 @@ Get-Acl "$env:ProgramData\Tunnela\Service" | Format-List Owner, AccessToString
 
 ### Starting with Windows
 
-These checks are pending for a build of the start-with-Windows branch. They do not require a VPN connection; keep the VPN disconnected throughout. Install that build first; the option is unavailable in a copy started from `.artifacts`.
+These checks remain pending on the installed current build. They do not require a VPN connection; keep the VPN disconnected throughout. Install that build first; the option is unavailable in a copy started from `.artifacts`.
 
 1. **Unavailable outside the installed copy.** Start `.artifacts\publish\tunnela\desktop\Tunnela.Desktop.exe` and open **Settings**. Expect the start option to be disabled with a hint that it is available only in the installed copy. Close that copy through **Close interface…**.
 2. **Turn it on.** Open the installed Tunnela from Start, go to **Settings**, and turn on **Start Tunnela in the notification area when I sign in to Windows**. Expect an immediate confirmation without pressing **Save settings**. In a normal PowerShell, this read-only command should show `"C:\Program Files\Tunnela\desktop\Tunnela.Desktop.exe" --tray`:
@@ -139,7 +156,7 @@ Perform crash tests only after successful normal shutdown tests and when prepare
 
 ## Installer acceptance
 
-Target package for this revision: `.artifacts\installer\Tunnela-0.1.0-preview.7-Setup-x64.exe`, an unsigned NSIS 3.13 preview. [CI run 42386681233](https://github.com/tavvet/Tunnela/actions/runs/42386681233) built this package from `4a1ea1e27327ce4e3ebc71d66d68d740b67ab2d0` and passed the isolated tests. See [BUILD-STATUS.md](BUILD-STATUS.md) for the scope and the owner-reported experience, which is not tied to this exact installer checksum. Building the package does not establish that acceptance has passed. Only the user performs installation, updates, uninstallation, UAC approval, reboots, and network actions. Manually disconnect the earlier VPN before network steps.
+Target package for this revision: `.artifacts\installer\Tunnela-0.1.0-preview.7-Setup-x64.exe`, an unsigned NSIS 3.13 preview with CLI 1.3.0. It was built and statically verified on December 2, 2026; compare the package with [BUILD-STATUS.md](BUILD-STATUS.md) before beginning. On the same date, the user confirmed stopping the previous session, closing the app, installing this update, and connecting successfully. This confirms the basic update/connection path, not every detail of steps 1–3 or the full acceptance plan. Preservation of every profile/setting, disconnection with the new engine, reboot, uninstall/reinstall, installer refusal, and failure recovery remain to be checked separately for this package. Only the user performs installation, updates, uninstallation, UAC approval, reboots, and network actions. Manually disconnect the earlier VPN and confirm its tunnel has stopped before network steps.
 
 Historical result for `0.1.0-preview.1`: repeat installation, the shortcut, and operation after reboot are confirmed by the user. This covers the basic path in steps 2–4; every detail listed in those steps has not been verified separately. Refusal with an open GUI and disconnected VPN in step 5 is also confirmed. Step 7, uninstall/reinstall with preserved profiles, passed; the user separately verified service removal in the Services console. Step 6, protection of an active tunnel with the GUI closed, remains unconfirmed. The October 7 report that the localized `0.1.0-preview.2` works does not confirm that this full installer plan was repeated; installer failure/recovery and the remaining network cases are still pending.
 

@@ -1,4 +1,5 @@
 using Tunnela.Contracts.Localization;
+using Tunnela.Contracts;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
@@ -11,7 +12,7 @@ internal sealed record InstallConfiguration
     public string ControllerSid { get; init; } = "";
     public string EngineSha256 { get; init; } = "";
     public string WintunSha256 { get; init; } = "";
-    public string EngineVersion { get; init; } = "1.1.7";
+    public string EngineVersion { get; init; } = "";
 
     public static string InstallDirectory => Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
     public static string EnginePath => Path.Combine(InstallDirectory, "engine", "trusttunnel_client.exe");
@@ -57,7 +58,7 @@ internal sealed record InstallConfiguration
         {
             throw new InvalidDataException(Messages.GetEnglish("Service.ControllerSidRequired"));
         }
-        if (config.EngineVersion != "1.1.7" || !IsSha256(config.EngineSha256) || !IsSha256(config.WintunSha256))
+        if (config.EngineVersion != ServiceProtocol.SupportedEngineVersion || !IsSha256(config.EngineSha256) || !IsSha256(config.WintunSha256))
         {
             throw new InvalidDataException(Messages.GetEnglish("Service.EngineManifestUnsupported"));
         }

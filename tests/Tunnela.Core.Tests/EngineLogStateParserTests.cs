@@ -5,6 +5,8 @@ namespace Tunnela.Core.Tests;
 
 public sealed class EngineLogStateParserTests
 {
+    // Synthetic framing from CLI v1.3.0 raise_state/log_vpn and NativeLibsCommon v8.2.1 logger.
+    // This verifies the source contract; delivery by the Windows binary remains a manual check.
     [Theory]
     [InlineData("VPN_SS_DISCONNECTED", TunnelState.Disconnected)]
     [InlineData("VPN_SS_CONNECTING", TunnelState.Connecting)]

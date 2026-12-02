@@ -27,6 +27,14 @@ Artifacts expire after 14 days. TRX test reports are uploaded even when a later
 step fails; a restore/build failure can occur before any report exists. Packaging
 or download failures leave the workflow failed and do not upload an installer.
 
+The current source uses CLI **1.3.0**, while published tag `v0.1.0-preview.7`
+still identifies the earlier CLI **1.1.7** release. Packaging version and EXE
+filename remain preview.7 in both cases. Choose the intended commit's artifact
+and check its engine version, checksum, and metadata; the version label alone
+does not identify the contents. A new CI artifact is not a new GitHub Release
+and does not replace existing release assets. The separately verified local
+December 2 candidate and published package are identified in [build status](BUILD-STATUS.md).
+
 The workflow has read-only repository permissions, uses commit-pinned actions,
 and does not need repository secrets. It never creates tags, publishes GitHub
 Releases, merges changes, signs binaries, or deploys an installation. Release
